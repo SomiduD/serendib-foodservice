@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: serendib-foodservice
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/serendib_foodservice}
+    username: ${DB_USERNAME:serendib}
+    password: ${DB_PASSWORD:serendib_dev_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Colombo
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
