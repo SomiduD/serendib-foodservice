@@ -45,17 +45,34 @@ cd backend
 .\mvnw.cmd spring-boot:run    # Windows PowerShell
 ```
 
-### 3. Explore the API
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Warehouses: `GET http://localhost:8080/api/v1/warehouses`
-- Product Catalog: `GET http://localhost:8080/api/v1/products`
-- Warehouse Stock Summary (FEFO-aware, excludes expired): `GET http://localhost:8080/api/v1/warehouses/{warehouseId}/stock`
-- Batch-level Stock Inspection: `GET http://localhost:8080/api/v1/warehouses/{warehouseId}/batches`
+### 3. Demo Accounts (Phase 2 — JWT & RBAC)
+All seeded Sri Lankan accounts use password `Password@123`:
 
-### 4. Run Integration Tests (Testcontainers)
-Requires Docker Desktop running:
+| Role | Email | Details |
+|---|---|---|
+| `ADMIN` | `admin@serendib.lk` | Nimal Perera — Operations Director |
+| `WAREHOUSE_STAFF` | `colombo.staff@serendib.lk` | Kasun Jayawardena — Assigned to `CMB-01` (Peliyagoda Cold Hub) |
+| `WAREHOUSE_STAFF` | `kandy.staff@serendib.lk` | Dilshan Bandara — Assigned to `KDY-01` (Peradeniya) |
+| `RESTAURANT` | `chef@gallefacekitchen.lk` | Galle Face Heritage Kitchen (Colombo) |
+| `RESTAURANT` | `orders@dutchhospitalseafood.lk` | Dutch Hospital Seafood Kitchen (Colombo) |
+| `RESTAURANT` | `kitchen@kandyhills.lk` | Kandy Hills Bistro (Kandy) |
+
+### 4. Explore the API
+- Swagger UI (with Bearer JWT Authorize button): `http://localhost:8080/swagger-ui.html`
+- Login: `POST /api/v1/auth/login`
+- Register new Restaurant: `POST /api/v1/auth/register`
+- Current User Profile: `GET /api/v1/auth/me`
+- Warehouses: `GET /api/v1/warehouses` (`POST` requires `ADMIN`)
+- Product Catalog: `GET /api/v1/products` (`POST` requires `ADMIN`)
+- Warehouse Stock Summary (FEFO-aware, excludes expired): `GET /api/v1/warehouses/{warehouseId}/stock`
+- Batch-level Stock Inspection & Receiving (`WAREHOUSE_STAFF` / `ADMIN`): `GET/POST /api/v1/warehouses/{warehouseId}/batches`
+
+### 5. Run Tests
 ```bash
 cd backend
-./mvnw test                   # Linux / macOS
-.\mvnw.cmd test               # Windows PowerShell
+# Fast unit + MockMvc security tests (no Docker needed)
+.\mvnw.cmd test "-Dtest=*UnitTest,*ControllerTest"
+
+# Full suite including Testcontainers PostgreSQL integration tests (requires Docker Desktop)
+.\mvnw.cmd test
 ```
