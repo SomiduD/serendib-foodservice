@@ -1,16 +1,22 @@
 package lk.serendib.foodservice;
 
+import lk.serendib.foodservice.config.DemoAccountSeeder;
 import lk.serendib.foodservice.domain.ProductCategory;
+import lk.serendib.foodservice.dto.AuthResponse;
 import lk.serendib.foodservice.dto.CreateProductRequest;
 import lk.serendib.foodservice.dto.InventoryBatchDto;
+import lk.serendib.foodservice.dto.LoginRequest;
 import lk.serendib.foodservice.dto.ProductDto;
 import lk.serendib.foodservice.dto.ReceiveBatchRequest;
 import lk.serendib.foodservice.dto.WarehouseDto;
 import lk.serendib.foodservice.dto.WarehouseStockSummaryDto;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -28,12 +34,26 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
     @Autowired
     private TestRestTemplate restTemplate;
 
+    private HttpHeaders adminHeaders;
+
+    @BeforeEach
+    void authenticateAsAdmin() {
+        ResponseEntity<AuthResponse> loginResp = restTemplate.postForEntity(
+                "/api/v1/auth/login",
+                new LoginRequest("admin@serendib.lk", DemoAccountSeeder.DEMO_PASSWORD),
+                AuthResponse.class
+        );
+        assertThat(loginResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        adminHeaders = new HttpHeaders();
+        adminHeaders.setBearerAuth(loginResp.getBody().accessToken());
+    }
+
     @Test
     void shouldListSeededSriLankanWarehouses() {
         ResponseEntity<List<WarehouseDto>> response = restTemplate.exchange(
                 "/api/v1/warehouses",
                 HttpMethod.GET,
-                null,
+                new HttpEntity<>(adminHeaders),
                 new ParameterizedTypeReference<>() {}
         );
 
@@ -48,7 +68,7 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
         ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                 "/api/v1/products?category=RICE_GRAINS&search=Keeri",
                 HttpMethod.GET,
-                null,
+                new HttpEntity<>(adminHeaders),
                 new ParameterizedTypeReference<>() {}
         );
 
@@ -67,7 +87,7 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
         ResponseEntity<List<WarehouseStockSummaryDto>> stockResponse = restTemplate.exchange(
                 "/api/v1/warehouses/{id}/stock",
                 HttpMethod.GET,
-                null,
+                new HttpEntity<>(adminHeaders),
                 new ParameterizedTypeReference<>() {},
                 colomboWarehouseId
         );
@@ -86,7 +106,7 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
         ResponseEntity<List<InventoryBatchDto>> batchesResponse = restTemplate.exchange(
                 "/api/v1/warehouses/{id}/batches?productId={productId}",
                 HttpMethod.GET,
-                null,
+                new HttpEntity<>(adminHeaders),
                 new ParameterizedTypeReference<>() {},
                 colomboWarehouseId,
                 prawnsStock.productId()
@@ -113,8 +133,9 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
                 false,
                 "Estate-grown whole black peppercorns from Matale & Kandy."
         );
-        ResponseEntity<ProductDto> productResp = restTemplate.postForEntity(
-                "/api/v1/products", createProduct, ProductDto.class);
+        ResponseEntity<ProductDto> productResp = restTemplate.exchange(
+                "/api/v1/products", HttpMethod.POST,
+                new HttpEntity<>(createProduct, adminHeaders), ProductDto.class);
         assertThat(productResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         Long productId = productResp.getBody().id();
 
@@ -124,13 +145,15 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
                 LocalDate.now().plusDays(120),
                 25
         );
-        ResponseEntity<InventoryBatchDto> batchResp = restTemplate.postForEntity(
-                "/api/v1/warehouses/{id}/batches", receiveBatch, InventoryBatchDto.class, kandyWarehouseId);
+        ResponseEntity<InventoryBatchDto> batchResp = restTemplate.exchange(
+                "/api/v1/warehouses/{id}/batches", HttpMethod.POST,
+                new HttpEntity<>(receiveBatch, adminHeaders), InventoryBatchDto.class, kandyWarehouseId);
         assertThat(batchResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(batchResp.getBody().quantityOnHand()).isEqualTo(25);
 
-        ResponseEntity<ProblemDetail> duplicateResp = restTemplate.postForEntity(
-                "/api/v1/warehouses/{id}/batches", receiveBatch, ProblemDetail.class, kandyWarehouseId);
+        ResponseEntity<ProblemDetail> duplicateResp = restTemplate.exchange(
+                "/api/v1/warehouses/{id}/batches", HttpMethod.POST,
+                new HttpEntity<>(receiveBatch, adminHeaders), ProblemDetail.class, kandyWarehouseId);
         assertThat(duplicateResp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
@@ -138,7 +161,7 @@ class CatalogAndInventoryIntegrationTest extends AbstractPostgresIntegrationTest
         ResponseEntity<List<WarehouseDto>> response = restTemplate.exchange(
                 "/api/v1/warehouses",
                 HttpMethod.GET,
-                null,
+                new HttpEntity<>(adminHeaders),
                 new ParameterizedTypeReference<>() {}
         );
         return response.getBody().stream()
