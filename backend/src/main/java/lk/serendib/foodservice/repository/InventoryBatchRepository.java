@@ -1,8 +1,10 @@
 package lk.serendib.foodservice.repository;
 
+import jakarta.persistence.LockModeType;
 import lk.serendib.foodservice.domain.InventoryBatch;
 import lk.serendib.foodservice.dto.WarehouseStockSummaryDto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,6 +16,30 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
 
     Optional<InventoryBatch> findByWarehouseIdAndProductIdAndBatchNumber(
             Long warehouseId, Long productId, String batchNumber);
+
+    /**
+     * Acquires PostgreSQL row-level pessimistic write locks (SELECT ... FOR UPDATE)
+     * in deterministic FEFO order (expiry_date ASC, id ASC) to prevent overselling
+     * and deadlocks under concurrent restaurant orders.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT b FROM InventoryBatch b
+            WHERE b.warehouse.id = :warehouseId
+              AND b.product.id = :productId
+              AND b.quantityOnHand > 0
+              AND b.expiryDate >= :today
+            ORDER BY b.expiryDate ASC, b.id ASC
+            """)
+    List<InventoryBatch> findSellableBatchesForUpdate(
+            @Param("warehouseId") Long warehouseId,
+            @Param("productId") Long productId,
+            @Param("today") LocalDate today
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM InventoryBatch b WHERE b.id IN :ids ORDER BY b.id ASC")
+    List<InventoryBatch> findAllByIdInForUpdate(@Param("ids") List<Long> ids);
 
     @Query("""
             SELECT b FROM InventoryBatch b
