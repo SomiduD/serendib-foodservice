@@ -72,6 +72,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/warehouses/*/batches")
                         .hasAnyRole("WAREHOUSE_STAFF", "ADMIN")
 
+                        // Restaurant order placement (status transitions & ownership checked in OrderService)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/orders").hasRole("RESTAURANT")
+
                         // Any authenticated role (RESTAURANT, WAREHOUSE_STAFF, ADMIN) can browse catalog & stock
                         .requestMatchers(HttpMethod.GET, "/api/v1/warehouses/**", "/api/v1/products/**")
                         .authenticated()

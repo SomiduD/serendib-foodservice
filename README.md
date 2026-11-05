@@ -66,6 +66,9 @@ All seeded Sri Lankan accounts use password `Password@123`:
 - Product Catalog: `GET /api/v1/products` (`POST` requires `ADMIN`)
 - Warehouse Stock Summary (FEFO-aware, excludes expired): `GET /api/v1/warehouses/{warehouseId}/stock`
 - Batch-level Stock Inspection & Receiving (`WAREHOUSE_STAFF` / `ADMIN`): `GET/POST /api/v1/warehouses/{warehouseId}/batches`
+- Place B2B Order with FEFO Allocation & Pessimistic Locking (`RESTAURANT`): `POST /api/v1/orders`
+- List / Inspect Orders (role-scoped): `GET /api/v1/orders`, `GET /api/v1/orders/{id}`
+- Advance Order Lifecycle (`PLACED → CONFIRMED → PACKED → DELIVERED` or `CANCELLED`): `PATCH /api/v1/orders/{id}/status`
 
 ### 5. Run Tests
 ```bash
