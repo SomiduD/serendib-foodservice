@@ -16,5 +16,32 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: serendib-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/serendib_foodservice
+      DB_USERNAME: serendib
+      DB_PASSWORD: serendib_dev_password
+      JWT_SECRET: ${JWT_SECRET:-serendib-foodservice-docker-jwt-secret-key-2026-secure}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: serendib-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
 volumes:
   serendib_pgdata:
